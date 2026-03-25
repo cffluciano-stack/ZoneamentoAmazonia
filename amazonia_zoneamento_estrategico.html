@@ -1,0 +1,179 @@
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<style>
+:root {
+  --z1:#e05252; --z2:#e07c20; --z3:#c9a800; --z4:#27a065; --z5:#2e86c1; --z6:#8e5fc4;
+  --panel: var(--color-background-primary);
+  --border: var(--color-border-tertiary);
+  --text: var(--color-text-primary);
+  --muted: var(--color-text-secondary);
+  --hint: var(--color-text-tertiary);
+}
+#wrap { display:flex; height:580px; border:0.5px solid var(--border); border-radius:var(--border-radius-lg); overflow:hidden; }
+#sidebar {
+  width:240px; flex-shrink:0; background:var(--panel);
+  border-right:0.5px solid var(--border);
+  display:flex; flex-direction:column; overflow:hidden;
+}
+#sidebar-inner { flex:1; overflow-y:auto; font-size:13px; }
+#map { flex:1; }
+.leaflet-container { background:#c8d8c0; }
+.sec { padding:10px 12px; border-bottom:0.5px solid var(--border); }
+.sec-label { font-size:11px; color:var(--hint); letter-spacing:.06em; text-transform:uppercase; margin-bottom:8px; font-weight:500; }
+.zleg { display:flex; align-items:flex-start; gap:8px; padding:5px 0; cursor:pointer; border-radius:4px; }
+.zleg:hover { background:var(--color-background-secondary); }
+.zswatch { width:10px; height:10px; border-radius:2px; flex-shrink:0; margin-top:2px; }
+.zname { font-size:12px; font-weight:500; color:var(--text); line-height:1.3; }
+.zdriver { font-size:11px; color:var(--muted); margin-top:1px; }
+.layer-row { display:flex; align-items:center; justify-content:space-between; padding:5px 0; cursor:pointer; }
+.lname { font-size:12px; color:var(--muted); }
+.lsrc { font-size:10px; color:var(--hint); }
+.tog { width:26px; height:14px; border-radius:7px; background:var(--border); position:relative; flex-shrink:0; cursor:pointer; transition:background .2s; }
+.tog.on { background:var(--z4); }
+.tog::after { content:''; position:absolute; width:10px; height:10px; background:white; border-radius:50%; top:2px; left:2px; transition:transform .2s; }
+.tog.on::after { transform:translateX(12px); }
+#info { padding:10px 12px; flex:1; overflow-y:auto; }
+.iph { font-size:11px; color:var(--hint); font-style:italic; line-height:1.6; }
+.ibar { height:3px; border-radius:2px; margin-bottom:8px; }
+.itype { font-size:10px; color:var(--hint); letter-spacing:.08em; text-transform:uppercase; margin-bottom:3px; }
+.iname { font-size:14px; font-weight:500; color:var(--text); line-height:1.3; margin-bottom:6px; }
+.itxt { font-size:11px; color:var(--muted); line-height:1.6; margin-bottom:8px; }
+.drv-label { font-size:10px; color:var(--hint); letter-spacing:.06em; text-transform:uppercase; margin-bottom:4px; }
+.drv { font-size:11px; color:var(--muted); padding:3px 0; border-bottom:0.5px solid var(--border); line-height:1.4; }
+.drv:last-child { border-bottom:none; }
+.ex { margin-top:8px; padding:8px 10px; background:var(--color-background-secondary); border-left:2px solid; border-radius:0 4px 4px 0; }
+.ex-label { font-size:10px; color:var(--hint); letter-spacing:.06em; text-transform:uppercase; margin-bottom:3px; }
+.ex-txt { font-size:11px; color:var(--muted); line-height:1.55; }
+.statbar { display:flex; border-top:0.5px solid var(--border); background:var(--panel); overflow-x:auto; }
+.sz { display:flex; align-items:center; gap:5px; padding:5px 10px; border-right:0.5px solid var(--border); cursor:pointer; white-space:nowrap; }
+.sz:last-child { border-right:none; }
+.sz:hover { background:var(--color-background-secondary); }
+.sdot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+.slabel { font-size:10px; color:var(--muted); }
+.leaflet-popup-content-wrapper { background:var(--panel) !important; border:0.5px solid var(--border) !important; border-radius:8px !important; box-shadow:0 4px 16px rgba(0,0,0,.15) !important; }
+.leaflet-popup-content { color:var(--text) !important; font-size:12px !important; margin:8px 10px !important; }
+.leaflet-popup-tip { background:var(--panel) !important; }
+.leaflet-popup-close-button { color:var(--hint) !important; }
+.leaflet-control-zoom { border:0.5px solid var(--border) !important; border-radius:6px !important; }
+.leaflet-control-zoom a { background:var(--panel) !important; color:var(--muted) !important; border-color:var(--border) !important; }
+</style>
+
+<div style="padding:0">
+<div id="wrap">
+  <div id="sidebar">
+    <div id="sidebar-inner">
+
+      <div class="sec">
+        <div class="sec-label">Zonas</div>
+        <div class="zleg" id="zl1" onclick="showZone(1)">
+          <div class="zswatch" style="background:var(--z1)"></div>
+          <div><div class="zname">Z1 · Consolidada</div><div class="zdriver">Agro/Pecuária estabelecida</div></div>
+        </div>
+        <div class="zleg" id="zl2" onclick="showZone(2)">
+          <div class="zswatch" style="background:var(--z2)"></div>
+          <div><div class="zname">Z2 · Fronteira Ativa</div><div class="zdriver">Desmatamento acontecendo agora</div></div>
+        </div>
+        <div class="zleg" id="zl3" onclick="showZone(3)">
+          <div class="zswatch" style="background:var(--z3)"></div>
+          <div><div class="zname">Z3 · Floresta sob Ameaça ★</div><div class="zdriver">Espaço do REDD+ privado</div></div>
+        </div>
+        <div class="zleg" id="zl4" onclick="showZone(4)">
+          <div class="zswatch" style="background:var(--z4)"></div>
+          <div><div class="zname">Z4 · Corredor Protegido</div><div class="zdriver">TI/UC com pressão crescente</div></div>
+        </div>
+        <div class="zleg" id="zl5" onclick="showZone(5)">
+          <div class="zswatch" style="background:var(--z5)"></div>
+          <div><div class="zname">Z5 · Interior Intacto</div><div class="zdriver">Alta integridade, baixa pressão</div></div>
+        </div>
+        <div class="zleg" id="zl6" onclick="showZone(6)">
+          <div class="zswatch" style="background:var(--z6)"></div>
+          <div><div class="zname">Z6 · Jurisdicional</div><div class="zdriver">Floresta pública não destinada</div></div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label">Camadas oficiais</div>
+        <div class="layer-row" onclick="togLayer('ti')">
+          <div><div class="lname">Terras Indígenas</div><div class="lsrc">FUNAI · WMS</div></div>
+          <div class="tog on" id="tog-ti"></div>
+        </div>
+        <div class="layer-row" onclick="togLayer('uc')">
+          <div><div class="lname">Unidades de Conservação</div><div class="lsrc">ICMBio/MMA · WMS</div></div>
+          <div class="tog on" id="tog-uc"></div>
+        </div>
+        <div class="layer-row" onclick="togLayer('defor')">
+          <div><div class="lname">Desmatamento PRODES</div><div class="lsrc">INPE · 2023</div></div>
+          <div class="tog on" id="tog-defor"></div>
+        </div>
+      </div>
+
+      <div id="info">
+        <div class="iph" id="iph">Clique em uma zona no mapa ou na legenda para ver definição, drivers e referências reais.</div>
+        <div id="ibody" style="display:none">
+          <div class="ibar" id="ibar"></div>
+          <div class="itype" id="itype"></div>
+          <div class="iname" id="iname"></div>
+          <div class="itxt" id="itxt"></div>
+          <div class="drv-label">Drivers definidores</div>
+          <div id="idrvs"></div>
+          <div class="ex" id="iex">
+            <div class="ex-label">Referência real</div>
+            <div class="ex-txt" id="iextxt"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="statbar">
+      <div class="sz" onclick="flyTo(1)"><div class="sdot" style="background:var(--z1)"></div><span class="slabel">Z1</span></div>
+      <div class="sz" onclick="flyTo(2)"><div class="sdot" style="background:var(--z2)"></div><span class="slabel">Z2</span></div>
+      <div class="sz" onclick="flyTo(3)"><div class="sdot" style="background:var(--z3)"></div><span class="slabel">Z3 ★</span></div>
+      <div class="sz" onclick="flyTo(4)"><div class="sdot" style="background:var(--z4)"></div><span class="slabel">Z4</span></div>
+      <div class="sz" onclick="flyTo(5)"><div class="sdot" style="background:var(--z5)"></div><span class="slabel">Z5</span></div>
+      <div class="sz" onclick="flyTo(6)"><div class="sdot" style="background:var(--z6)"></div><span class="slabel">Z6</span></div>
+    </div>
+  </div>
+
+  <div id="map"></div>
+</div>
+</div>
+
+<script>
+var zdata = {
+  1:{color:'#e05252',name:'Z1 · Consolidada',sub:'Floresta perdida. Instrumento: Código Florestal, CRA, recuperação produtiva.',
+    txt:'Cobertura florestal remanescente abaixo de 20%. Pecuária e soja dominam. Desmatamento histórico alto, taxa atual baixa — não porque parou, mas porque a floresta acabou. REDD+ tem adicionalidade próxima de zero aqui.',
+    drivers:['Cobertura florestal <20% (MapBiomas Col.8)','Taxa PRODES atual baixa por esgotamento da floresta','Dominância de pastagem consolidada e soja','Instrumento correto: CRA e recuperação de Reserva Legal'],
+    ex:'Sinop-MT: >75% de floresta perdida desde 1985. TNC opera aqui com "Produce, Conserve, Include" — recuperação de RL já desmatada, não evitação de novo desmatamento.',
+    polys:[[[-10,-60],[-10,-50],[-16,-50],[-18,-56],[-16,-62],[-12,-62]]],
+    fly:[-13,-56]},
+  2:{color:'#e07c20',name:'Z2 · Fronteira Ativa',sub:'Desmatamento agora. Instrumento: IBAMA, PF, fiscalização estatal.',
+    txt:'Alta concentração de alertas DETER. Grilagem, conflito fundiário, violência. O arco clássico (ISA/IMAZON): 256 municípios com ~75% do desmatamento. Vetores: BR-163, BR-319, BR-364. REDD+ privado é inviável — adicionalidade impossível de defender e risco físico real.',
+    drivers:['Alertas DETER ativos >500 km²/ano/município','Conflito fundiário e títulos sobrepostos','Estradas não-oficiais abrindo novas frentes','Grilagem especulativa de terras devolutas'],
+    ex:'Novo Progresso-PA: "Dia do Fogo" (ago/2019) — queimadas coordenadas por fazendeiros em terra grilada. Projetos REDD+ vizinhos sofreram non-permanence events documentados pela Verra.',
+    polys:[[[-7,-58],[-7,-48],[-13,-48],[-13,-52],[-10,-58]],[[-8,-70],[-8,-64],[-13,-64],[-13,-68],[-10,-70]]],
+    fly:[-10,-53]},
+  3:{color:'#c9a800',name:'Z3 · Floresta sob Ameaça ★',sub:'Espaço do REDD+ privado. Floresta em pé, dono claro, pressão real mas gerenciável.',
+    txt:'Floresta remanescente entre 50-90%. Pressão moderada — o fazendeiro está na margem da decisão conservar/converter. Título regularizado, área >5k ha. CPI/PUC-Rio (2025): municípios com pressão moderada têm adicionalidade de 72-95% em projetos bem estruturados sob VM0048.',
+    drivers:['Floresta remanescente 50-90% da propriedade','Título regularizado: CAR averbado, matrícula limpa','Pressão moderada: 5-80km de estrada aberta','Fazendeiro na margem da decisão — renda de carbono é o tiebreaker'],
+    ex:'Sul AM e norte RO são o archetype desta zona. CPI/PUC-Rio (2025) analisou 57 projetos REDD+ Verra na Amazônia: projetos em municípios com pressão moderada têm adicionalidade de 89-95% — exatamente onde floresta + título + pressão coexistem.',
+    polys:[[[-3,-68],[-3,-58],[-8,-58],[-8,-68]],[[-8,-66],[-8,-57],[-12,-57],[-12,-66]],[[-4,-55],[-4,-49],[-8,-49],[-8,-55]]],
+    fly:[-6,-63]},
+  4:{color:'#27a065',name:'Z4 · Corredor Protegido',sub:'TIs e UCs com borda pressionada. J-REDD comunitário, Cbx como parceiro técnico.',
+    txt:'TIs demarcadas e UCs com pressão crescente de borda: garimpo, madeira ilegal, invasões. Floresta interior intacta, borda vulnerável. Governança coletiva. REDD+ funciona via associações indígenas — Cbx pode ser parceiro técnico de MRV, nunca proponente.',
+    drivers:['TIs demarcadas ou UCs formalmente instituídas','Pressão crescente na borda: garimpo, madeira ilegal','Governança coletiva com capacidade organizacional','Interior intacto; vulnerabilidade concentrada na borda'],
+    ex:'Terra do Meio (PA): mosaico de 11 UCs e TIs cobrindo 11,5M ha, criado 2004-2006 via PPCDAm. TIs bem demarcadas reduziram desmatamento interno em 93% vs. áreas não protegidas (PLOS One, 2018).',
+    polys:[[[2,-72],[2,-58],[-3,-58],[-3,-72]],[[-2,-56],[-2,-48],[-6,-48],[-6,-56]]],
+    fly:[0,-65]},
+  5:{color:'#2e86c1',name:'Z5 · Interior Intacto',sub:'Floresta remota, >95% cobertura. REDD+ privado sem adicionalidade. Proteção por isolamento.',
+    txt:'Cobertura florestal acima de 95%, sem histórico de desmatamento. Distância de estrada acima de 80km. Sem infraestrutura planejada. REDD+ privado tem adicionalidade fraca — a floresta não seria desmatada sem o projeto. Instrumento correto: UCs de proteção integral e REDD+ jurisdicional via Fundo Amazônia.',
+    drivers:['Cobertura florestal >95% (MapBiomas)','Distância de estrada >80km','Sem infraestrutura de acesso planejada em 10 anos','Adicionalidade REDD+ fraca por ausência de pressão real'],
+    ex:'AM: >1,5M km² de floresta intacta. Programa Bolsa Floresta (FAS/AM): pagamentos diretos a comunidades ribeirinhas em toda floresta pública estadual — não créditos privados, mas programa de governo com funding do Fundo Amazônia e empresas globais.',
+    polys:[[[-3,-73],[-3,-62],[-8,-62],[-8,-73]],[[0,-65],[0,-58],[-3,-58],[-3,-65]]],
+    fly:[-5,-68]},
+  6:{color:'#8e5fc4',name:'Z6 · Jurisdicional',sub:'Florestas públicas sem destinação. J-REDD jurisdicional, concessões, destinação urgente.',
+    txt:'Terras públicas sem destinação formal. ~94 mil km² só na região Abunã-Madeira (sul AM/RO). Novo arco do desmatamento. Grilagem especulativa antecipada. REDD+ privado impossível sem dono. Cbx pode oferecer MRV técnico ao Estado como prestador de serviço.',
+    drivers:['Terras públicas sem destinação (SIGEF)','Especulação fundiária antecipada de "terra sem dono"','Novo arco: sul AM, leste AC, noroeste RO','Instrumento: SISA/J-REDD, concessões SFB, destinação como UC'],
+    ex:'SISA (Acre): primeiro programa REDD+ jurisdicional sub-nacional do mundo (2010). Emite créditos IMR em toda floresta pública do estado. LEAF Coalition pagou ao Acre via Fundo Amazônia (2021). Modelo replicado no
